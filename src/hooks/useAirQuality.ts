@@ -44,7 +44,11 @@ export type AirQualityResult = {
   weekly?: AirQualityWeeklyBulletin | null;
 };
 
-type Status = "idle" | "loading" | "success" | "error";
+// "empty" = Ridgecast answered 404 (no station mapped / no readings yet).
+// That is a normal "no data" state, not a failure worth a retry button.
+type Status = "idle" | "loading" | "success" | "empty" | "error";
+
+class AirQualityNotFound extends Error {}
 
 type CachedEntry = {
   data: AirQualityResult;
@@ -149,9 +153,11 @@ export function useAirQuality(resortSlug?: string, options?: { enabled?: boolean
 
     fetchWeatherApi(`places/${resortSlug}/air-quality`, { cache: "no-store" })
       .then(async (response) => {
+        if (response.status === 404) {
+          throw new AirQualityNotFound();
+        }
         if (!response.ok) {
-          const text = await response.text().catch(() => "");
-          throw new Error(text || `Failed to load air quality (${response.status})`);
+          throw new Error(`Failed to load air quality (${response.status})`);
         }
         const raw = (await response.json()) as RidgecastAirQuality;
         return adaptResponse(resortSlug, raw);
@@ -164,6 +170,11 @@ export function useAirQuality(resortSlug?: string, options?: { enabled?: boolean
       })
       .catch((err) => {
         if (cancelled) return;
+        if (err instanceof AirQualityNotFound) {
+          setData(undefined);
+          setStatus("empty");
+          return;
+        }
         setError(err instanceof Error ? err : new Error("Failed to load air quality"));
         setStatus("error");
       });

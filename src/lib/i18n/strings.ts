@@ -314,6 +314,7 @@ export const strings = {
       updated: createText({ ko: "발표", en: "Issued", ja: "発表" }),
       forecastDate: createText({ ko: "예보일", en: "Forecast", ja: "予報日" }),
       noData: createText({ ko: "대기질 정보를 불러올 수 없습니다", en: "Air-quality data unavailable", ja: "大気質データを取得できません" }),
+      noReadings: createText({ ko: "이 리조트의 대기질 측정값이 아직 없습니다", en: "No air-quality readings for this resort yet", ja: "このリゾートの大気質データはまだありません" }),
     },
   },
   attribution: {

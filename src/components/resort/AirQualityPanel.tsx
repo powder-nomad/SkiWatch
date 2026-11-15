@@ -16,7 +16,7 @@ type AirQualityPanelProps = {
 
 export function AirQualityPanel({ resortSlug, variant = "full", refreshToken }: AirQualityPanelProps) {
   const { t } = useI18n();
-  const { status, data, error, reload } = useAirQuality(resortSlug);
+  const { status, data, reload } = useAirQuality(resortSlug);
   const [lastRefresh, setLastRefresh] = useState(refreshToken);
 
   const pm25 = data?.daily?.pm25 ?? null;
@@ -29,7 +29,8 @@ export function AirQualityPanel({ resortSlug, variant = "full", refreshToken }: 
     data?.weekly?.dataTime;
 
   const isLoading = status === "loading";
-  const hasError = status === "error" || !data;
+  const isEmpty = status === "empty";
+  const hasError = !isEmpty && (status === "error" || !data);
 
   useEffect(() => {
     if (refreshToken !== undefined && refreshToken !== lastRefresh) {
@@ -43,6 +44,13 @@ export function AirQualityPanel({ resortSlug, variant = "full", refreshToken }: 
       return (
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           {t(strings.resortPage.weatherLoading)}
+        </div>
+      );
+    }
+    if (isEmpty) {
+      return (
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          {t(strings.resortPage.airQuality.noReadings)}
         </div>
       );
     }
@@ -85,10 +93,14 @@ export function AirQualityPanel({ resortSlug, variant = "full", refreshToken }: 
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
         </div>
+      ) : isEmpty ? (
+        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          {t(strings.resortPage.airQuality.noReadings)}
+        </p>
       ) : hasError ? (
         <ErrorWithRetry
           className="mt-2"
-          message={error?.message ?? t(strings.resortPage.airQuality.noData)}
+          message={t(strings.resortPage.airQuality.noData)}
           retryLabel={t(strings.resortPage.refresh)}
           onRetry={reload}
         />
