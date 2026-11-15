@@ -342,14 +342,9 @@ export const strings = {
     multiView: createText({ ko: "멀티 뷰", en: "Multi-view", ja: "マルチビュー" }),
     clearAll: createText({ ko: "전체 비우기", en: "Clear all", ja: "すべてクリア" }),
     emptyPickResort: createText({
-      ko: "리조트를 선택하면 웹캠이 재생됩니다.",
-      en: "Pick a resort below to start watching.",
-      ja: "下のリゾートを選ぶとライブ映像が再生されます。",
-    }),
-    browseAllResorts: createText({
-      ko: "모든 리조트 보기",
-      en: "Browse all resorts",
-      ja: "すべてのリゾートを見る",
+      ko: "목록에서 웹캠을 선택하면 재생됩니다.",
+      en: "Pick a webcam from the list to start watching.",
+      ja: "リストからライブカメラを選ぶと再生されます。",
     }),
     deselect: createText({
       ko: "선택 해제",

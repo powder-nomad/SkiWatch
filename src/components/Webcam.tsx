@@ -18,7 +18,7 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { Resort, Stream } from "@/data/Util";
 import Sidebar from "@/components/ui/Sidebar";
 import Player from "@/components/ui/Player";
-import EmptyStateWeatherGrid from "@/components/EmptyStateWeatherGrid";
+import PlayerEmptyState from "@/components/PlayerEmptyState";
 import { DashboardGrid } from "@/components/ui/DashboardGrid";
 import { ShareViewButton } from "@/components/ui/ShareViewButton";
 import { type DashboardItem, type DashboardItemType } from "@/components/ui/DashboardTypes";
@@ -423,9 +423,9 @@ function Webcam() {
     navigateForItems([]);
   };
 
-  // Deselect the current single stream and return to the empty-state grid.
+  // Deselect the current single stream and return to the empty state.
   // We intentionally do NOT call `forget()` — the last-watched id is what
-  // powers the Resume chip in EmptyStateWeatherGrid.
+  // powers the Resume chip in PlayerEmptyState.
   const handleDeselect = () => {
     setViewItems([]);
     setCurrentStream(undefined);
@@ -773,7 +773,7 @@ function Webcam() {
                       deselectLabel={t(strings.webcam.deselect)}
                     />
                   ) : (
-                    <EmptyStateWeatherGrid />
+                    <PlayerEmptyState />
                   )}
                 </div>
               )}
