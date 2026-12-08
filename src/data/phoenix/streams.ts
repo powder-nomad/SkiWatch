@@ -8,7 +8,7 @@ export const streams: Stream[] = [
             ja: "Hawk／Sparrow"
         },
         type: StreamType.HLS,
-        url: "https://streaming.phoenixhnr.co.kr/hls/yh_02_3.m3u8"
+        url: "https://streaming.phoenixhnr.co.kr/hls/yh_02_02.m3u8"
     },
     {
         name: {
@@ -35,7 +35,7 @@ export const streams: Stream[] = [
             ja: "スノー ビレッジ"
         },
         type: StreamType.HLS,
-        url: "https://streaming.phoenixhnr.co.kr/hls/yh_01_2.m3u8"
+        url: "https://streaming.phoenixhnr.co.kr/hls/yh_01_01.m3u8"
     },
     {
         name: {
@@ -44,7 +44,7 @@ export const streams: Stream[] = [
             ja: "Dodo"
         },
         type: StreamType.HLS,
-        url: "https://streaming.phoenixhnr.co.kr/hls/sp_01.m3u8"
+        url: "https://streaming.phoenixhnr.co.kr/hls/sp_01_01.m3u8"
     },
     {
         name: {
@@ -53,7 +53,7 @@ export const streams: Stream[] = [
             ja: "Montblanc 広場"
         },
         type: StreamType.HLS,
-        url: "https://streaming.phoenixhnr.co.kr/hls/mb_03.m3u8"
+        url: "https://streaming.phoenixhnr.co.kr/hls/mb_03_02.m3u8"
     },
     {
         name: {
@@ -62,6 +62,6 @@ export const streams: Stream[] = [
             ja: "ベース"
         },
         type: StreamType.HLS,
-        url: "https://streaming.phoenixhnr.co.kr/hls/bc_02_1.m3u8"
+        url: "https://streaming.phoenixhnr.co.kr/hls/bc_02_01.m3u8"
     },
 ];
