@@ -105,8 +105,10 @@ export function CurrentWeatherCard({ resortSlug, variant = "standard" }: Current
                 <span className="font-semibold">{formatNumber(summary.windSpeed)} m/s</span>
               </div>
             )}
-            {summary.precipitationText && (
-              <div className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">{summary.precipitationText}</div>
+            {summary.precipitationKind && (
+              <div className="text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
+                {t(strings.resortPage.precipKinds[summary.precipitationKind])}
+              </div>
             )}
             <div className="col-span-2">
               <AirQualityPanel resortSlug={resortSlug} variant="compact" refreshToken={aqRefresh} />

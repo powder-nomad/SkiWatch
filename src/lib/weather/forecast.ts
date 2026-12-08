@@ -7,6 +7,8 @@ type KmaItem = {
 
 export type WeatherCondition = "clear" | "cloudy" | "overcast" | "rain" | "snow" | "mixed" | "unknown";
 
+export type PrecipitationKind = "rain" | "rainSnow" | "snow" | "shower" | "drizzle" | "freezingRain" | "other";
+
 export type ForecastSlot = {
   key: string;
   date: string;
@@ -29,7 +31,8 @@ export type WeatherSummary = {
   temperature?: number;
   humidity?: number;
   windSpeed?: number;
-  precipitationText?: string;
+  /** Kind of precipitation now falling; render with strings.resortPage.precipKinds. */
+  precipitationKind?: PrecipitationKind;
   observedAt?: string;
 };
 
@@ -68,16 +71,16 @@ function getCondition(pty?: number, sky?: number): WeatherCondition {
   return "unknown";
 }
 
-function getPrecipitationText(pty?: number) {
+/** KMA PTY code → precipitation kind. Labels live in i18n strings, not here. */
+function getPrecipitationKind(pty?: number): PrecipitationKind | undefined {
   if (pty === undefined || pty === 0) return undefined;
-  if (pty === 1) return "Rain";
-  if (pty === 2) return "Rain/Snow";
-  if (pty === 3) return "Snow";
-  if (pty === 4) return "Shower";
-  if (pty === 5) return "Drizzle";
-  if (pty === 6) return "Freezing Rain";
-  if (pty === 7) return "Snow";
-  return "Precipitation";
+  if (pty === 1) return "rain";
+  if (pty === 2) return "rainSnow";
+  if (pty === 3 || pty === 7) return "snow";
+  if (pty === 4) return "shower";
+  if (pty === 5) return "drizzle";
+  if (pty === 6) return "freezingRain";
+  return "other";
 }
 
 function toSlotKey(item: KmaItem) {
@@ -186,14 +189,14 @@ export function parseWeatherResponse(payload: any): WeatherResult {
   const items = extractItems(payload);
   const slots = normalizeItems(items);
   const firstSlot = slots[0];
-  const precipitationText = getPrecipitationText(firstSlot?.precipitationType);
+  const precipitationKind = getPrecipitationKind(firstSlot?.precipitationType);
   const summary: WeatherSummary = {
     condition: firstSlot?.condition ?? "unknown",
     label: CONDITION_LABELS[firstSlot?.condition ?? "unknown"],
     temperature: firstSlot?.temperature,
     humidity: firstSlot?.humidity,
     windSpeed: firstSlot?.windSpeed,
-    precipitationText,
+    precipitationKind,
     observedAt: firstSlot ? `${firstSlot.date} ${firstSlot.time}` : undefined,
   };
 
@@ -285,7 +288,7 @@ type RidgecastForecastPayload = {
 export function parseRidgecastWeather(payload: any): WeatherResult {
   const data = payload as RidgecastWeatherPayload;
   const condition = ridgecastCondition(data?.weather);
-  const precipText = getPrecipitationText(
+  const precipKind = getPrecipitationKind(
     data?.precip_type ? RIDGECAST_PRECIP_TYPE_MAP[data.precip_type] : undefined
   );
   const { date, time, key } = ridgecastDateTimeParts(data?.observed_at);
@@ -310,7 +313,7 @@ export function parseRidgecastWeather(payload: any): WeatherResult {
     temperature: slot.temperature,
     humidity: slot.humidity,
     windSpeed: slot.windSpeed,
-    precipitationText: precipText,
+    precipitationKind: precipKind,
     observedAt: data?.observed_at,
   };
 
@@ -347,7 +350,7 @@ export function parseRidgecastForecast(payload: any): WeatherResult {
     temperature: first?.temperature,
     humidity: first?.humidity,
     windSpeed: first?.windSpeed,
-    precipitationText: getPrecipitationText(first?.precipitationType),
+    precipitationKind: getPrecipitationKind(first?.precipitationType),
     observedAt: entries[0]?.valid_at,
   };
 

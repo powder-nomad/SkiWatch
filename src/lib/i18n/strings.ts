@@ -293,6 +293,15 @@ export const strings = {
     allDay: createText({ ko: "하루 종일", en: "All day", ja: "終日" }),
     dayOffset: createText({ ko: "D+{offset}", en: "Day +{offset}", ja: "{offset}日後" }),
     temperatureTrend: createText({ ko: "기온 추세", en: "Temperature trend", ja: "気温推移" }),
+    precipKinds: {
+      rain: createText({ ko: "비", en: "Rain", ja: "雨" }),
+      rainSnow: createText({ ko: "비/눈", en: "Rain/Snow", ja: "雨/雪" }),
+      snow: createText({ ko: "눈", en: "Snow", ja: "雪" }),
+      shower: createText({ ko: "소나기", en: "Shower", ja: "にわか雨" }),
+      drizzle: createText({ ko: "이슬비", en: "Drizzle", ja: "霧雨" }),
+      freezingRain: createText({ ko: "어는 비", en: "Freezing rain", ja: "着氷性の雨" }),
+      other: createText({ ko: "강수", en: "Precipitation", ja: "降水" }),
+    },
     conditions: {
       clear: createText({ ko: "맑음", en: "Clear", ja: "快晴" }),
       cloudy: createText({ ko: "구름", en: "Cloudy", ja: "くもり" }),
