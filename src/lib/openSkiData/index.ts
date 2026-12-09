@@ -192,6 +192,7 @@ export async function loadResortsFromOpenSkiData(
         homepage: place.homepage ?? "",
         weather: "",
         country: loc.country,
+        placeSlug: loc.slug,
         lifts: liftsRaw.map((l, i) => transformLift(l, i, slopeIdMap, liftIdMap)),
         slopes: slopesRaw.map((s, i) => transformSlope(s, i, slopeIdMap, liftIdMap)),
         streams: webcamsRaw.map(transformStream),

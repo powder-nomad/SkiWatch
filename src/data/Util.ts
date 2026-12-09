@@ -16,6 +16,9 @@ export type Resort = {
     // Optional for backwards compat with the bundled fallback dataset
     // (all KR) — openSkiData populates it for the live registry.
     country?: string;
+    // open-ski-data place_slug (also Ridgecast's key). Set by the registry
+    // loader; the bundled KR data relies on resortIndex's manual map instead.
+    placeSlug?: string;
     lifts: Lift[];
     slopes: Slope[];
     streams: Stream[];

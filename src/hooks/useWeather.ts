@@ -149,7 +149,140 @@ function getStaleResult(key: string) {
   return undefined;
 }
 
-async function fetchWeather(slug: string, mode: "forecast" | "now", timeoutMs: number) {
+function storeResult(key: string, data: WeatherResult) {
+  const entry = { data, expiresAt: getNextSlotExpiration(), fetchedAt: Date.now() };
+  cache.set(key, entry);
+  writeStored(key, entry);
+}
+
+// Places Ridgecast has no data for (404) or can't reach upstream for (502/503)
+// are remembered for a while instead of being asked again on every visit.
+const FAILURE_TTL_MS = 30 * 60 * 1000;
+const failures = new Map<string, { error: WeatherFetchError; expiresAt: number }>();
+
+function rememberFailure(key: string, error: unknown) {
+  if (error instanceof WeatherFetchError && [404, 502, 503].includes(error.status ?? 0)) {
+    failures.set(key, { error, expiresAt: Date.now() + FAILURE_TTL_MS });
+  }
+}
+
+function recentFailure(key: string) {
+  const entry = failures.get(key);
+  if (!entry) return undefined;
+  if (entry.expiresAt > Date.now()) return entry.error;
+  failures.delete(key);
+  return undefined;
+}
+
+async function toFetchError(response: Response) {
+  const text = await response.text();
+  let payload: unknown = text;
+  try {
+    payload = text ? JSON.parse(text) : null;
+  } catch {
+    /* plain text */
+  }
+  const extractedMessage =
+    typeof payload === "object" && payload && "detail" in payload
+      ? String((payload as { detail?: string }).detail)
+      : typeof payload === "object" && payload && "error" in payload
+        ? String((payload as { error?: string }).error)
+        : text;
+  return new WeatherFetchError(extractedMessage || `Weather request failed (${response.status})`, {
+    status: response.status,
+    payload,
+  });
+}
+
+// "now" requests made within a few ms of each other (the sidebar asks for
+// every resort at once) go out as one /weather?places=... call, which costs
+// one request against the shared browser key instead of one per resort.
+const BATCH_WINDOW_MS = 30;
+const BATCH_MAX_PLACES = 100;
+type Waiter = { resolve: (result: WeatherResult) => void; reject: (error: unknown) => void };
+const nowQueue = new Map<string, Waiter[]>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function queueNow(slug: string, timeoutMs: number) {
+  return new Promise<WeatherResult>((resolve, reject) => {
+    const waiters = nowQueue.get(slug) ?? [];
+    waiters.push({ resolve, reject });
+    nowQueue.set(slug, waiters);
+    if (!flushTimer) {
+      flushTimer = setTimeout(() => {
+        flushTimer = null;
+        void flushNow(timeoutMs);
+      }, BATCH_WINDOW_MS);
+    }
+  });
+}
+
+type BatchPayload = {
+  places?: Record<string, unknown>;
+  errors?: Record<string, { status?: number; detail?: string }>;
+};
+
+async function flushNow(timeoutMs: number) {
+  const batch = new Map(nowQueue);
+  nowQueue.clear();
+  const slugs = [...batch.keys()];
+  for (let i = 0; i < slugs.length; i += BATCH_MAX_PLACES) {
+    const chunk = slugs.slice(i, i + BATCH_MAX_PLACES);
+    const release = await acquireSlot();
+    try {
+      const url = buildWeatherApiUrl(`weather?places=${chunk.map(encodeURIComponent).join(",")}`);
+      const response = await fetchWithTimeout(url, timeoutMs, withWeatherApiHeaders());
+      if (!response.ok) throw await toFetchError(response);
+      const json = (await response.json()) as BatchPayload;
+      for (const slug of chunk) {
+        const waiters = batch.get(slug) ?? [];
+        const key = makeKey(slug, "now");
+        const body = json.places?.[slug];
+        if (body) {
+          const parsed = parseRidgecastWeather(body);
+          storeResult(key, parsed);
+          waiters.forEach((w) => w.resolve(parsed));
+        } else {
+          const e = json.errors?.[slug];
+          const error = new WeatherFetchError(e?.detail ?? "Weather request failed", {
+            status: e?.status ?? 404,
+            payload: e,
+          });
+          rememberFailure(key, error);
+          waiters.forEach((w) => w.reject(error));
+        }
+      }
+    } catch (error) {
+      for (const slug of chunk) (batch.get(slug) ?? []).forEach((w) => w.reject(error));
+    } finally {
+      release();
+    }
+  }
+}
+
+async function fetchForecast(slug: string, timeoutMs: number) {
+  const key = makeKey(slug, "forecast");
+  const release = await acquireSlot();
+  try {
+    const response = await fetchWithTimeout(
+      buildWeatherApiUrl(`places/${slug}/forecast`),
+      timeoutMs,
+      withWeatherApiHeaders()
+    );
+    if (!response.ok) throw await toFetchError(response);
+    const parsed = parseRidgecastForecast(await response.json());
+    storeResult(key, parsed);
+    return parsed;
+  } catch (error) {
+    rememberFailure(key, error);
+    throw error;
+  } finally {
+    release();
+  }
+}
+
+// Exported for tests.
+export async function fetchWeather(slug: string, mode: "forecast" | "now", timeoutMs: number) {
   const key = makeKey(slug, mode);
   const cached = getCachedResult(key);
   if (cached) {
@@ -158,47 +291,17 @@ async function fetchWeather(slug: string, mode: "forecast" | "now", timeoutMs: n
   if (inflight.has(key)) {
     return inflight.get(key)!;
   }
+  const failed = recentFailure(key);
+  if (failed) {
+    const stale = getStaleResult(key);
+    if (stale) return stale;
+    throw failed;
+  }
 
-  // Ridgecast v2 routes — no query params, the server handles station/grid
-  // mapping from the place_slug.
-  const path = mode === "now" ? `places/${slug}/weather` : `places/${slug}/forecast`;
-  const url = buildWeatherApiUrl(path);
-
-  const promise = acquireSlot()
-    .then(async (release) => {
-      try {
-        const response = await fetchWithTimeout(url, timeoutMs, withWeatherApiHeaders());
-        if (!response.ok) {
-          const text = await response.text();
-          let payload: unknown = text;
-          try {
-            payload = text ? JSON.parse(text) : null;
-          } catch {
-            /* plain text */
-          }
-          const extractedMessage =
-            typeof payload === "object" && payload && "detail" in payload
-              ? String((payload as { detail?: string }).detail)
-              : typeof payload === "object" && payload && "error" in payload
-                ? String((payload as { error?: string }).error)
-                : text;
-          throw new WeatherFetchError(
-            extractedMessage || `Weather request failed (${response.status})`,
-            { status: response.status, payload }
-          );
-        }
-        const json = await response.json();
-        const parsed: WeatherResult =
-          mode === "now" ? parseRidgecastWeather(json) : parseRidgecastForecast(json);
-
-        const entry = { data: parsed, expiresAt: getNextSlotExpiration(), fetchedAt: Date.now() };
-        cache.set(key, entry);
-        writeStored(key, entry);
-        return parsed;
-      } finally {
-        release();
-        inflight.delete(key);
-      }
+  const promise = (mode === "now" ? queueNow(slug, timeoutMs) : fetchForecast(slug, timeoutMs))
+    .then((result) => {
+      inflight.delete(key);
+      return result;
     })
     .catch((error) => {
       inflight.delete(key);
@@ -256,6 +359,7 @@ export function useWeather(resortSlug?: string, options?: WeatherOptions): Weath
     const key = makeKey(resortSlug, mode);
     cache.delete(key);
     inflight.delete(key);
+    failures.delete(key);
     setNonce((value) => value + 1);
   }, [resortSlug, mode]);
 

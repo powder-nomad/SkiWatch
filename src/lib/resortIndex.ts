@@ -31,6 +31,8 @@ type StreamEntry = {
 
 export type ResortEntry = {
   slug: string;
+  // Previous name-derived slug, still accepted by findResortBySlug.
+  legacySlug?: string;
   resort: Resort;
   streams: StreamEntry[];
 };
@@ -83,7 +85,8 @@ const ensureUnique = (value: string, tracker: Map<string, number>) => {
 
 export function createResortIndex(resorts: Resort[]): ResortIndex {
   const resortEntries: ResortEntry[] = resorts.map((resort, index) => {
-    const baseSlug = manualResortSlugs[resort.homepage] || slugifyLocalized(resort.name, `resort-${index + 1}`);
+    const nameSlug = slugifyLocalized(resort.name, `resort-${index + 1}`);
+    const baseSlug = resort.placeSlug || manualResortSlugs[resort.homepage] || nameSlug;
     const streamTracker = new Map<string, number>();
     const streams = resort.streams.map((stream, streamIndex) => {
       const slugBase = slugifyLocalized(stream.name, `stream-${streamIndex + 1}`);
@@ -93,12 +96,20 @@ export function createResortIndex(resorts: Resort[]): ResortIndex {
     });
     return {
       slug: baseSlug,
+      legacySlug: nameSlug !== baseSlug ? nameSlug : undefined,
       resort,
       streams,
     };
   });
 
   const entryBySlug = new Map(resortEntries.map((entry) => [entry.slug, entry]));
+  // Overseas resorts used name-derived slugs ("rusutsu-resort") before the
+  // index used place_slug ("rusutsu"); keep old links working.
+  resortEntries.forEach((entry) => {
+    if (entry.legacySlug && !entryBySlug.has(entry.legacySlug)) {
+      entryBySlug.set(entry.legacySlug, entry);
+    }
+  });
   // Keyed by Resort object identity rather than homepage. Open-ski-data
   // place.json files frequently have homepage:null (CA/CH/JP placeholders
   // — 13 of 26 places at the time of writing), so all those resorts
