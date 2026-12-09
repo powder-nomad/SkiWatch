@@ -1,7 +1,7 @@
 import { Stream, StreamType } from "../Util";
 
 // Mirrors open-ski-data registry/kr/gangwon/yongpyong/webcams.json, which replaces
-// this list once it loads; this copy is what a deep link plays first.
+// this list once it loads. Used only if the registry fails to load.
 // Yongpyong moved from Ycam1/camNN.stream/playlist.m3u8 to camNN/index.m3u8 (2026-12).
 export const streams: Stream[] = [
   {

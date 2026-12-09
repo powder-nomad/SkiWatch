@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { strings } from "@/lib/i18n/strings";
 import VivaldiPlayer from "@/components/ui/vivaldi/VivaldiPlayer";
 import { useWeather } from "@/hooks/useWeather";
+import { useResortLoadStatus } from "@/lib/resortData";
 import { FiCamera, FiChevronDown, FiChevronUp, FiDroplet, FiExternalLink, FiMaximize, FiMinimize, FiMonitor, FiWind, FiX } from "react-icons/fi";
 import { cn } from "@/lib/utils";
 
@@ -87,6 +88,11 @@ function Player({
   const [isCapturing, setIsCapturing] = useState(false);
   const [overlayActive, setOverlayActive] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>("loading");
+  // The bundled resort data is only a placeholder while open-ski-data loads.
+  // Don't start a stream from it: its URLs go stale (a deep link used to hit
+  // a dead bundled URL first). It is used only if the registry fails.
+  const { status: dataStatus } = useResortLoadStatus();
+  const dataReady = dataStatus !== "loading";
   // Wall-clock timestamp of the last HLS fragment that landed (or last
   // playback progress event on Safari's native HLS path). Drives the
   // small "live · 12 s ago" staleness badge. Null until first data.
@@ -103,6 +109,7 @@ function Player({
       return;
     }
     setLoadState("loading");
+    if (!dataReady) return;
 
     const video = videoRef.current;
     if (stream.type === StreamType.HLS && video) {
@@ -160,7 +167,7 @@ function Player({
         };
       }
     }
-  }, [stream]);
+  }, [stream, dataReady]);
 
   // Tick `nowTs` while we have data so the "Xs ago" badge stays
   // current. No-op until first frag/progress lands.
@@ -229,12 +236,13 @@ function Player({
   // browsers, so we trip "failed" after the timeout if onLoad never fired.
   useEffect(() => {
     if (stream.type !== StreamType.IFrame) return;
+    if (!dataReady) return;
     if (loadState !== "loading") return;
     const timer = setTimeout(() => {
       setLoadState((prev) => (prev === "loading" ? "failed" : prev));
     }, IFRAME_LOAD_TIMEOUT_MS);
     return () => clearTimeout(timer);
-  }, [stream, loadState]);
+  }, [stream, loadState, dataReady]);
 
   const streamTitle = t(stream.name);
   const canCapture = stream.type === StreamType.HLS;
@@ -404,7 +412,7 @@ function Player({
         </div>
       ) : (
         <div className="h-full w-full overflow-hidden">
-          {stream.type === StreamType.Vivaldi ? (
+          {!dataReady && stream.type !== StreamType.HLS ? null : stream.type === StreamType.Vivaldi ? (
             <VivaldiPlayer stream={stream} />
           ) : stream.type === StreamType.IFrame ? (
             <iframe
