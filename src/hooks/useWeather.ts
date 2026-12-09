@@ -99,13 +99,53 @@ function getNextSlotExpiration(now: Date = new Date()) {
   return next.getTime();
 }
 
+// Persisted copy so reloads and new tabs reuse a reading instead of spending
+// the shared browser key's hourly quota again. `raw` is dropped (unused, large).
+const STORAGE_PREFIX = "skiwatch:weather:v1:";
+// On a failed fetch, a stored reading this recent is shown instead of an error.
+const STALE_FALLBACK_MS = 6 * 60 * 60 * 1000;
+
+type StoredEntry = CachedEntry & { fetchedAt: number };
+
+function readStored(key: string): StoredEntry | undefined {
+  try {
+    const text = window.localStorage.getItem(STORAGE_PREFIX + key);
+    if (!text) return undefined;
+    const entry = JSON.parse(text) as StoredEntry;
+    if (!entry?.data?.summary || typeof entry.expiresAt !== "number") return undefined;
+    return entry;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeStored(key: string, entry: StoredEntry) {
+  try {
+    window.localStorage.setItem(
+      STORAGE_PREFIX + key,
+      JSON.stringify({ ...entry, data: { ...entry.data, raw: null } })
+    );
+  } catch {
+    /* storage full or unavailable: the in-memory cache still works */
+  }
+}
+
 function getCachedResult(key: string) {
-  const entry = cache.get(key);
+  const entry = cache.get(key) ?? readStored(key);
   if (!entry) return undefined;
   if (entry.expiresAt > Date.now()) {
+    cache.set(key, entry);
     return entry.data;
   }
   cache.delete(key);
+  return undefined;
+}
+
+function getStaleResult(key: string) {
+  const entry = readStored(key);
+  if (entry && Date.now() - entry.fetchedAt < STALE_FALLBACK_MS) {
+    return entry.data;
+  }
   return undefined;
 }
 
@@ -151,7 +191,9 @@ async function fetchWeather(slug: string, mode: "forecast" | "now", timeoutMs: n
         const parsed: WeatherResult =
           mode === "now" ? parseRidgecastWeather(json) : parseRidgecastForecast(json);
 
-        cache.set(key, { data: parsed, expiresAt: getNextSlotExpiration() });
+        const entry = { data: parsed, expiresAt: getNextSlotExpiration(), fetchedAt: Date.now() };
+        cache.set(key, entry);
+        writeStored(key, entry);
         return parsed;
       } finally {
         release();
@@ -160,6 +202,10 @@ async function fetchWeather(slug: string, mode: "forecast" | "now", timeoutMs: n
     })
     .catch((error) => {
       inflight.delete(key);
+      const stale = getStaleResult(key);
+      if (stale) {
+        return stale;
+      }
       throw error;
     });
 
