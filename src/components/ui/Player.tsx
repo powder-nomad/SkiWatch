@@ -398,8 +398,8 @@ function Player({
         </div>
       ) : loadState === "failed" ? (
         <div className="flex flex-col items-center gap-3 p-6 text-center text-slate-700 dark:text-slate-200">
-          <p className="text-base font-semibold">{t(strings.player.mixedContentTitle)}</p>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{t(strings.player.mixedContentBody)}</p>
+          <p className="text-base font-semibold">{t(strings.player.playbackFailedTitle)}</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{t(strings.player.playbackFailedBody)}</p>
           <a
             href={stream.url}
             target="_blank"

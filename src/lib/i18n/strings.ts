@@ -30,15 +30,15 @@ export const strings = {
       en: "Error loading the Vivaldi webcam.",
       ja: "Vivaldi カメラの読み込み中にエラーが発生しました。",
     }),
-    mixedContentTitle: createText({
-      ko: "이 스트림을 불러올 수 없습니다",
-      en: "Couldn't load this stream",
-      ja: "このストリームを読み込めません",
+    playbackFailedTitle: createText({
+      ko: "영상을 재생할 수 없습니다",
+      en: "Can't play this video",
+      ja: "映像を再生できません",
     }),
-    mixedContentBody: createText({
-      ko: "브라우저가 이 영상을 차단했습니다. 새 탭에서 직접 열어 보세요.",
-      en: "Your browser blocked this stream. Open it directly in a new tab.",
-      ja: "ブラウザがこのストリームをブロックしました。新しいタブで直接開いてください。",
+    playbackFailedBody: createText({
+      ko: "카메라가 꺼져 있거나 일시적인 문제일 수 있습니다. 새 탭에서 직접 열어 보세요.",
+      en: "The camera may be offline or having a temporary problem. Try opening it directly in a new tab.",
+      ja: "カメラが停止しているか、一時的な問題の可能性があります。新しいタブで直接開いてみてください。",
     }),
     openExternally: createText({
       ko: "새 탭에서 열기",
