@@ -11,12 +11,11 @@ import { useMidRange, type MidRangeDayPart, type MidRangeResult } from "@/hooks/
 import { strings, formatTemplate } from "@/lib/i18n/strings";
 import { useI18n } from "@/lib/i18n/context";
 import { LocalizedText, getLocalizedText, type Locale } from "@/lib/i18n/locales";
-import { type ForecastSlot } from "@/lib/weather/forecast";
+import { SNOW_WATER_MM_PER_CM, type ForecastSlot } from "@/lib/weather/forecast";
 import { formatNumber, cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorWithRetry } from "@/components/ui/ErrorWithRetry";
 
-const SNOW_MM_PER_CM = 10;
 
 type WeatherExplorerProps = {
   resortSlug: string;
@@ -424,7 +423,7 @@ function summarizeUpcoming48(slots: ForecastSlot[]) {
       if (slot.precipitationSnow !== undefined) {
         const value = Math.max(0, slot.precipitationSnow);
         snowTotal += value;
-        precipitationTotal += value * SNOW_MM_PER_CM;
+        precipitationTotal += value * SNOW_WATER_MM_PER_CM;
       }
       if (slot.precipitationRain !== undefined) {
         const value = Math.max(0, slot.precipitationRain);
@@ -434,7 +433,7 @@ function summarizeUpcoming48(slots: ForecastSlot[]) {
     } else if (slot.precipitation !== undefined) {
       const value = Math.max(0, slot.precipitation);
       if (slot.precipitationType === 3 || slot.precipitationType === 7) {
-        snowTotal += value / SNOW_MM_PER_CM;
+        snowTotal += value / SNOW_WATER_MM_PER_CM;
         precipitationTotal += value;
       } else {
         rainTotal += value;
@@ -977,14 +976,14 @@ function derivePrecipitationDisplay(args: {
     const rainValue = Math.max(0, args.rain ?? 0);
     const snowValue = Math.max(0, args.snow ?? 0);
     if (hasRain && hasSnow) {
-      return { value: rainValue + snowValue * SNOW_MM_PER_CM, unit: "mm" };
+      return { value: rainValue + snowValue * SNOW_WATER_MM_PER_CM, unit: "mm" };
     }
     if (hasSnow) return { value: snowValue, unit: "cm" };
     return { value: rainValue, unit: "mm" };
   }
   if (args.total !== undefined) {
     if (args.precipitationType === 3 || args.precipitationType === 7) {
-      return { value: args.total / SNOW_MM_PER_CM, unit: "cm" };
+      return { value: args.total / SNOW_WATER_MM_PER_CM, unit: "cm" };
     }
     return { value: args.total, unit: "mm" };
   }
@@ -1075,7 +1074,7 @@ function buildSegmentStatsFromHourly(slots: ForecastSlot[]) {
       if (slot.precipitationSnow !== undefined || slot.precipitationRain !== undefined) {
         const snow = Math.max(0, slot.precipitationSnow ?? 0);
         const rain = Math.max(0, slot.precipitationRain ?? 0);
-        entry.precipTotal = (entry.precipTotal ?? 0) + rain + snow * SNOW_MM_PER_CM;
+        entry.precipTotal = (entry.precipTotal ?? 0) + rain + snow * SNOW_WATER_MM_PER_CM;
       } else if (slot.precipitation !== undefined) {
         const value = Math.max(0, slot.precipitation);
         entry.precipTotal =

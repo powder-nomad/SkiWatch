@@ -43,7 +43,10 @@ export type WeatherResult = {
 };
 
 const ZERO_LIKE_VALUES = new Set(["-", "0", "0.0", "강수없음", "적설없음", "강수 없음", "적설 없음"]);
-const SNOW_MM_PER_CM = 10;
+// Water equivalent of fresh snow: about 1 mm of water per cm of snow (the
+// usual 10:1 ratio). Was 10 mm per cm, which inflated snow's share of the
+// precipitation tenfold and shrank snow made from water amounts tenfold.
+export const SNOW_WATER_MM_PER_CM = 1;
 
 const CONDITION_LABELS: Record<WeatherCondition, string> = {
   clear: "Clear",
@@ -142,7 +145,7 @@ function normalizeItems(items: KmaItem[]): ForecastSlot[] {
     const rain = slot.precipitationRain ?? 0;
     const snow = slot.precipitationSnow ?? 0;
     if (slot.precipitationRain !== undefined || slot.precipitationSnow !== undefined) {
-      slot.precipitation = rain + snow * SNOW_MM_PER_CM;
+      slot.precipitation = rain + snow * SNOW_WATER_MM_PER_CM;
     }
     slot.condition = getCondition(slot.precipitationType, slot.sky);
     map.set(key, slot);

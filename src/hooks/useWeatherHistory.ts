@@ -7,6 +7,7 @@ import {
   RIDGECAST_SKY_MAP,
   ridgecastCondition,
   ridgecastDateTimeParts,
+  SNOW_WATER_MM_PER_CM,
 } from "@/lib/weather/forecast";
 
 type HistoryMode = "now" | "forecast";
@@ -61,7 +62,6 @@ type Options = {
 };
 
 const cache = new Map<string, CachedEntry>();
-const SNOW_MM_PER_CM = 10;
 
 function makeKey(slug: string, mode: HistoryMode, hours: number) {
   return `${slug}:${mode}:${hours}`;
@@ -97,14 +97,17 @@ async function fetchHistory(slug: string, mode: HistoryMode, hours: number): Pro
     const precipType = entry.precip_type ? RIDGECAST_PRECIP_TYPE_MAP[entry.precip_type] : undefined;
     const precipMm = entry.precip_mm_1h ?? undefined;
     const snowCm = entry.snow_cm_1h ?? undefined;
-    // Ridgecast tracks rain and snow separately on the same row. Derive
-    // rain accumulation by subtracting snow's water-equivalent — keeps
-    // WeatherWidget's existing "rain vs snow" breakdown working without
-    // needing a server change.
+    // precip_mm_1h is all precipitation as water. Rain is what's left after
+    // the snow's water equivalent; an hour typed as snow has no rain even
+    // when its snow amount is missing.
     const precipRain =
-      precipMm !== undefined && snowCm !== undefined
-        ? Math.max(0, precipMm - snowCm * SNOW_MM_PER_CM)
-        : undefined;
+      precipMm === undefined
+        ? undefined
+        : entry.precip_type === "snow"
+          ? 0
+          : snowCm !== undefined
+            ? Math.max(0, precipMm - snowCm * SNOW_WATER_MM_PER_CM)
+            : precipMm;
     return {
       date,
       time,
@@ -124,15 +127,17 @@ async function fetchHistory(slug: string, mode: HistoryMode, hours: number): Pro
 
   // Compute window metrics on the fly. Ridgecast doesn't return an
   // aggregate block — the rider indices it does carry aren't equivalent.
-  let precipitationTotal = 0;
-  let snowTotal = 0;
+  // A total with no hour reporting it is unknown ("—"), not 0.
+  let precipitationTotal: number | undefined;
+  let snowTotal: number | undefined;
+  let rainTotal: number | undefined;
   let maxWindSpeed = 0;
   for (const s of slots) {
-    if (typeof s.precipitation === "number") precipitationTotal += s.precipitation;
-    if (typeof s.precipitationSnow === "number") snowTotal += s.precipitationSnow;
+    if (typeof s.precipitation === "number") precipitationTotal = (precipitationTotal ?? 0) + s.precipitation;
+    if (typeof s.precipitationSnow === "number") snowTotal = (snowTotal ?? 0) + Math.max(0, s.precipitationSnow);
+    if (typeof s.precipitationRain === "number") rainTotal = (rainTotal ?? 0) + s.precipitationRain;
     if (typeof s.windSpeed === "number" && s.windSpeed > maxWindSpeed) maxWindSpeed = s.windSpeed;
   }
-  const rainTotal = Math.max(0, precipitationTotal - snowTotal * SNOW_MM_PER_CM);
 
   return {
     mode,

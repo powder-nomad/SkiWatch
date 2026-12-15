@@ -14,7 +14,7 @@ import { useResortIndex } from "@/lib/resortData";
 import { useI18n } from "@/lib/i18n/context";
 import { strings } from "@/lib/i18n/strings";
 import { formatNumber } from "@/lib/utils";
-import type { ForecastSlot, WeatherCondition } from "@/lib/weather/forecast";
+import { SNOW_WATER_MM_PER_CM, type ForecastSlot, type WeatherCondition } from "@/lib/weather/forecast";
 import { getLocalizedText } from "@/lib/i18n/locales";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorWithRetry } from "@/components/ui/ErrorWithRetry";
@@ -197,7 +197,7 @@ function summarizeUpcoming48(slots: ForecastSlot[]) {
       slot.precipitationRain === undefined
     ) {
       if (slot.precipitationType === 3 || slot.precipitationType === 7) {
-        snowTotal += Math.max(0, slot.precipitation) / 10;
+        snowTotal += Math.max(0, slot.precipitation) / SNOW_WATER_MM_PER_CM;
       } else {
         rainTotal += Math.max(0, slot.precipitation);
       }

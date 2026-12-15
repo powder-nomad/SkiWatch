@@ -4,7 +4,7 @@ import { FiSun, FiCloud, FiCloudRain, FiCloudSnow, FiCloudDrizzle, FiWind } from
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useWeather, WeatherFetchError } from "@/hooks/useWeather";
-import { WeatherCondition, formatKstSlot } from "@/lib/weather/forecast";
+import { SNOW_WATER_MM_PER_CM, WeatherCondition, formatKstSlot } from "@/lib/weather/forecast";
 import { strings } from "@/lib/i18n/strings";
 import { useI18n } from "@/lib/i18n/context";
 import { CurrentWeatherCard } from "./CurrentWeatherCard";
@@ -35,7 +35,6 @@ function iconForCondition(condition: WeatherCondition) {
 }
 
 const FORECAST_PAGE_SIZE = 6;
-const SNOW_MM_PER_CM = 10;
 
 export function WeatherDetails({ resortSlug, showFullLink = true }: WeatherDetailsProps) {
   const { t } = useI18n();
@@ -204,7 +203,7 @@ function formatPrecip(
       if (slot.precipitationSnow !== undefined) {
         return `${t(strings.resortPage.snow)} ${formatNumber(slot.precipitationSnow)} cm`;
       }
-      return slot.precipitation === 0 ? "—" : `${t(strings.resortPage.snow)} ${formatNumber(slot.precipitation / SNOW_MM_PER_CM)} cm`;
+      return slot.precipitation === 0 ? "—" : `${t(strings.resortPage.snow)} ${formatNumber(slot.precipitation / SNOW_WATER_MM_PER_CM)} cm`;
     }
     if (slot.precipitationType && slot.precipitationType > 0) {
       return slot.precipitation === 0 ? "—" : `${t(strings.resortPage.rain)} ${formatNumber(slot.precipitation)} mm`;
