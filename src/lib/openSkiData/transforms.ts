@@ -120,6 +120,21 @@ export function transformLift(
   };
 }
 
+/** Access routes are short links between runs, not runs to list. */
+export function isListedSlope(rec: RawSlope): boolean {
+  return rec.type !== "access_route";
+}
+
+// The OSM import names a piste without a name tag `unnamed-<osm id>`.
+const UNNAMED_PREFIX = "unnamed-";
+const UNNAMED_RUN: LocalizedText = { ko: "이름 없는 코스", en: "Unnamed run", ja: "名称未設定のコース" };
+
+function slopeName(rec: RawSlope, idx: number): LocalizedText {
+  const hasI18n = rec.name_i18n && Object.values(rec.name_i18n).some(Boolean);
+  if (!hasI18n && rec.name?.startsWith(UNNAMED_PREFIX)) return UNNAMED_RUN;
+  return pickI18n(rec, `Slope ${idx + 1}`);
+}
+
 export function transformSlope(
   rec: RawSlope,
   idx: number,
@@ -128,7 +143,7 @@ export function transformSlope(
 ): Slope {
   return {
     id: idx,
-    name: pickI18n(rec, `Slope ${idx + 1}`),
+    name: slopeName(rec, idx),
     difficulty: mapDifficulty(rec.difficulty),
     length: rec.length_m ?? undefined,
     width: rec.width_m ?? undefined,

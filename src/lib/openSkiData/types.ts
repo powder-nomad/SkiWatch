@@ -42,6 +42,8 @@ export type RawLift = {
 
 export type RawSlope = {
   id: string | number;
+  /** "run", "lift" or "access_route" (a short link between runs). */
+  type?: string;
   name?: string;
   name_i18n?: LocalizedRecord;
   difficulty?: string | null;

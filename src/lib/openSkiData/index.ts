@@ -37,6 +37,7 @@ import {
   pickI18n,
   transformLift,
   transformSlope,
+  isListedSlope,
   transformStream,
 } from "./transforms";
 
@@ -181,7 +182,7 @@ export async function loadResortsFromOpenSkiData(
       if (!place) return null;
 
       const liftsRaw = liftsDoc?.lifts ?? [];
-      const slopesRaw = slopesDoc?.slopes ?? [];
+      const slopesRaw = (slopesDoc?.slopes ?? []).filter(isListedSlope);
       const webcamsRaw = webcamsDoc?.webcams ?? [];
 
       const slopeIdMap = buildIdMap(slopesRaw);
