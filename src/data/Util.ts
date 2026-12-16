@@ -40,6 +40,8 @@ export type Lift = {
 
 export type Slope = {
     id: number;
+    // open-ski-data slope id (also Slopecast's item id). Set by the registry loader.
+    sourceId?: string;
     name: LocalizedText;
     difficulty: Difficulty;
     length: number | undefined; // m

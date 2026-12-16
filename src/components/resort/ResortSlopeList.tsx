@@ -5,10 +5,18 @@ import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import { Difficulty, Slope } from "@/data/Util";
 import { useI18n } from "@/lib/i18n/context";
 import { getLocalizedText } from "@/lib/i18n/locales";
-import { difficultyLabels, strings } from "@/lib/i18n/strings";
+import { difficultyLabels, formatTemplate, strings } from "@/lib/i18n/strings";
+import type { PlaceStatus, RunState } from "@/lib/slopecast/status";
 
 type ResortSlopeListProps = {
   slopes: Slope[];
+  /** Live open/closed status; undefined when the resort isn't covered. */
+  status?: PlaceStatus;
+};
+
+const stateStyles: Record<RunState, string> = {
+  open: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200",
+  closed: "bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300",
 };
 
 const difficultyOrder: Difficulty[] = [
@@ -31,7 +39,7 @@ const difficultyColors: Record<Difficulty, string> = {
   [Difficulty.PARK]: "bg-violet-100 text-violet-800 dark:bg-violet-500/20 dark:text-violet-200",
 };
 
-export function ResortSlopeList({ slopes }: ResortSlopeListProps) {
+export function ResortSlopeList({ slopes, status }: ResortSlopeListProps) {
   const { locale, t } = useI18n();
   const grouped = useMemo(() => {
     const map = new Map<Difficulty, Slope[]>();
@@ -50,18 +58,29 @@ export function ResortSlopeList({ slopes }: ResortSlopeListProps) {
   }, [slopes]);
 
   const [openDiff, setOpenDiff] = useState<Difficulty | null>(null);
+  const stateOf = (slope: Slope): RunState | undefined =>
+    slope.sourceId ? status?.slopes.get(slope.sourceId)?.state : undefined;
+  const asOf = status?.observedAt?.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
 
   return (
     <div className="space-y-3">
+      {asOf && (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {formatTemplate(strings.resortPage.statusAsOf, locale, { time: asOf })}
+        </p>
+      )}
       {difficultyOrder.map((difficulty) => {
         const list = grouped.get(difficulty)?.map((slope) => ({
           id: slope.id,
           name: getLocalizedText(slope.name, locale),
           length: slope.length,
+          state: stateOf(slope),
         }));
         if (!list || list.length === 0) {
           return null;
         }
+        const openCount = list.filter((slope) => slope.state === "open").length;
+        const hasStatus = list.some((slope) => slope.state);
         const isOpen = openDiff === difficulty;
         const toggle = () => setOpenDiff(isOpen ? null : difficulty);
         const label = getLocalizedText(difficultyLabels[difficulty], locale);
@@ -78,6 +97,7 @@ export function ResortSlopeList({ slopes }: ResortSlopeListProps) {
                 </span>
                 <span className="text-sm text-slate-500 dark:text-slate-400">
                   {list.length} {t(strings.resortPage.runs)}
+                  {hasStatus && ` · ${formatTemplate(strings.resortPage.openCount, locale, { open: openCount })}`}
                 </span>
               </div>
               {isOpen ? <FiChevronUp className="h-4 w-4" /> : <FiChevronDown className="h-4 w-4" />}
@@ -86,7 +106,14 @@ export function ResortSlopeList({ slopes }: ResortSlopeListProps) {
               <div className="divide-y divide-slate-100 px-4 dark:divide-slate-800">
             {list.map((slope) => (
               <div key={slope.id} className="flex flex-col gap-1 py-3 text-sm text-slate-700 dark:text-slate-200 sm:flex-row sm:items-center sm:justify-between">
-                <span className="font-medium">{slope.name}</span>
+                <span className="flex items-center gap-2 font-medium">
+                  {slope.name}
+                  {slope.state && (
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${stateStyles[slope.state]}`}>
+                      {t(slope.state === "open" ? strings.resortPage.runOpen : strings.resortPage.runClosed)}
+                    </span>
+                  )}
+                </span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   {slope.length ? `${Math.round(slope.length).toLocaleString()} m` : "—"}
                 </span>

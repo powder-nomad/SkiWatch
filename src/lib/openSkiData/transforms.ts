@@ -143,6 +143,7 @@ export function transformSlope(
 ): Slope {
   return {
     id: idx,
+    sourceId: String(rec.id),
     name: slopeName(rec, idx),
     difficulty: mapDifficulty(rec.difficulty),
     length: rec.length_m ?? undefined,

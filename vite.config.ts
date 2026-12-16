@@ -85,6 +85,12 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    // Slopecast only allows the production origin; dev reads it through this proxy.
+    proxy: {
+      "/slopecast": { target: "https://api.pk3d.dev", changeOrigin: true },
+    },
+  },
   resolve: {
     alias: {
       "@": resolve(__dirname, "src"),

@@ -174,6 +174,14 @@ export const strings = {
     weather: createText({ ko: "실시간 날씨", en: "Weather", ja: "天気" }),
     slopes: createText({ ko: "슬로프", en: "Slope data", ja: "コースデータ" }),
     runs: createText({ ko: "코스", en: "runs", ja: "コース" }),
+    runOpen: createText({ ko: "운영", en: "Open", ja: "営業中" }),
+    runClosed: createText({ ko: "닫힘", en: "Closed", ja: "クローズ" }),
+    openCount: createText({ ko: "{open}개 운영", en: "{open} open", ja: "{open}本営業中" }),
+    statusAsOf: createText({
+      ko: "운영 현황 {time} 기준 · 리조트 홈페이지에서 수집",
+      en: "Open status as of {time} · collected from the resort's website",
+      ja: "営業状況 {time} 時点・リゾート公式サイトより",
+    }),
     officialSite: createText({ ko: "공식 홈페이지", en: "Official site", ja: "公式サイト" }),
     externalWebcam: createText({
       ko: "일부 카메라는 새 탭에서 열립니다.",

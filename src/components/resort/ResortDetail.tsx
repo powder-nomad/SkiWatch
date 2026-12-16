@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
 import { strings } from "@/lib/i18n/strings";
 import { useResortLoadStatus } from "@/lib/resortData";
+import { useSlopeStatus } from "@/hooks/useSlopeStatus";
 
 type ResortDetailProps = {
   entry: ResortEntry;
@@ -19,6 +20,7 @@ type ResortDetailProps = {
 export function ResortDetail({ entry }: ResortDetailProps) {
   const { t } = useI18n();
   const { errors: loadErrors } = useResortLoadStatus();
+  const runStatus = useSlopeStatus(entry.resort.placeSlug ?? entry.slug);
   const playableStreams = entry.resort.streams.filter((stream) => stream.type !== StreamType.External);
   const [currentStream, setCurrentStream] = useState<Stream | undefined>(playableStreams[0]);
 
@@ -142,7 +144,7 @@ export function ResortDetail({ entry }: ResortDetailProps) {
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">{t(strings.resortPage.slopes)}</h2>
         </div>
         <div className="mt-4 rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-sm dark:border-slate-800/70 dark:bg-slate-900/70">
-          <ResortSlopeList slopes={entry.resort.slopes} />
+          <ResortSlopeList slopes={entry.resort.slopes} status={runStatus} />
         </div>
       </section>
     </div>
