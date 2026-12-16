@@ -174,6 +174,7 @@ export const strings = {
     weather: createText({ ko: "실시간 날씨", en: "Weather", ja: "天気" }),
     slopes: createText({ ko: "슬로프", en: "Slope data", ja: "コースデータ" }),
     runs: createText({ ko: "코스", en: "runs", ja: "コース" }),
+    lifts: createText({ ko: "리프트", en: "Lifts", ja: "リフト" }),
     runOpen: createText({ ko: "운영", en: "Open", ja: "営業中" }),
     runClosed: createText({ ko: "닫힘", en: "Closed", ja: "クローズ" }),
     openCount: createText({ ko: "{open}개 운영", en: "{open} open", ja: "{open}本営業中" }),

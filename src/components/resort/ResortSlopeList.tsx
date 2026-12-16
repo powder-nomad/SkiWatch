@@ -7,6 +7,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { getLocalizedText } from "@/lib/i18n/locales";
 import { difficultyLabels, formatTemplate, strings } from "@/lib/i18n/strings";
 import type { PlaceStatus, RunState } from "@/lib/slopecast/status";
+import { RunStateBadge } from "@/components/resort/RunStateBadge";
 
 type ResortSlopeListProps = {
   slopes: Slope[];
@@ -14,10 +15,6 @@ type ResortSlopeListProps = {
   status?: PlaceStatus;
 };
 
-const stateStyles: Record<RunState, string> = {
-  open: "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200",
-  closed: "bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300",
-};
 
 const difficultyOrder: Difficulty[] = [
   Difficulty.BEGINNER,
@@ -108,11 +105,7 @@ export function ResortSlopeList({ slopes, status }: ResortSlopeListProps) {
               <div key={slope.id} className="flex flex-col gap-1 py-3 text-sm text-slate-700 dark:text-slate-200 sm:flex-row sm:items-center sm:justify-between">
                 <span className="flex items-center gap-2 font-medium">
                   {slope.name}
-                  {slope.state && (
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${stateStyles[slope.state]}`}>
-                      {t(slope.state === "open" ? strings.resortPage.runOpen : strings.resortPage.runClosed)}
-                    </span>
-                  )}
+                  {slope.state && <RunStateBadge state={slope.state} />}
                 </span>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   {slope.length ? `${Math.round(slope.length).toLocaleString()} m` : "—"}

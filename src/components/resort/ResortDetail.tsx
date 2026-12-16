@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { FiAlertTriangle, FiExternalLink } from "react-icons/fi";
 import Player from "@/components/ui/Player";
 import { ResortSlopeList } from "@/components/resort/ResortSlopeList";
+import { ResortLiftList } from "@/components/resort/ResortLiftList";
 import { WeatherDetails } from "@/components/resort/WeatherDetails";
 import { ResortEntry } from "@/lib/resortIndex";
 import { Stream, StreamType } from "@/data/Util";
@@ -145,6 +146,11 @@ export function ResortDetail({ entry }: ResortDetailProps) {
         </div>
         <div className="mt-4 rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-sm dark:border-slate-800/70 dark:bg-slate-900/70">
           <ResortSlopeList slopes={entry.resort.slopes} status={runStatus} />
+          {entry.resort.lifts.length > 0 && (
+            <div className="mt-3">
+              <ResortLiftList lifts={entry.resort.lifts} status={runStatus} />
+            </div>
+          )}
         </div>
       </section>
     </div>

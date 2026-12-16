@@ -37,3 +37,12 @@ describe("filtered slope graph", () => {
     expect(transformSlope(listed[0], 0, ids, new Map()).connectedSlopeIds).toEqual([1]);
   });
 });
+
+describe("source ids", () => {
+  it("keeps the open-ski-data id on slopes and lifts for status lookups", async () => {
+    const { transformLift } = await import("./transforms");
+    const empty = new Map<string, number>();
+    expect(transformSlope(run({ id: "red" }), 0, empty, empty).sourceId).toBe("red");
+    expect(transformLift({ id: "gondola", name: "Gondola" } as never, 0, empty, empty).sourceId).toBe("gondola");
+  });
+});

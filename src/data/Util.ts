@@ -26,6 +26,8 @@ export type Resort = {
 
 export type Lift = {
     id: number;
+    // open-ski-data lift id (also Slopecast's item id). Set by the registry loader.
+    sourceId?: string;
     name: LocalizedText;
     length: number; // m
     elevation: number | undefined;

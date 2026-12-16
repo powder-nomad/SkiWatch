@@ -107,6 +107,7 @@ export function transformLift(
 ): Lift {
   return {
     id: idx,
+    sourceId: String(rec.id),
     name: pickI18n(rec, `Lift ${idx + 1}`),
     length: rec.length_m ?? 0,
     elevation: rec.vertical_m ?? undefined,
